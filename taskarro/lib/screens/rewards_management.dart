@@ -6,6 +6,7 @@ import '../models/reward.dart';
 import '../services/challenge_service.dart';
 import '../services/reward_storage.dart';
 import '../services/star_service.dart';
+import '../widgets/load_error_view.dart';
 import 'reward_form_dialog.dart';
 
 class RewardsManagementScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
   int _availableStars = 0;
   int _weeklyDays = 0; // days this week with a completed task
   bool _isLoading = true;
+  bool _hasLoadError = false;
 
   @override
   void initState() {
@@ -52,18 +54,37 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
     }
 
     final childId = _selectedChild!.accessCode;
-    final rewards = await RewardStorage.getRewardsForChild(childId);
-    final stars = await StarService.getAvailableStars(childId);
-    final weeklyDays = await ChallengeService.getCompletedDaysThisWeek(childId);
 
-    if (!mounted) return;
+    try {
+      final rewards = await RewardStorage.getRewardsForChild(childId);
+      final stars = await StarService.getAvailableStars(childId);
+      final weeklyDays = await ChallengeService.getCompletedDaysThisWeek(
+        childId,
+      );
 
-    setState(() {
-      _rewards = _sortRewards(rewards);
-      _availableStars = stars;
-      _weeklyDays = weeklyDays;
-      _isLoading = false;
-    });
+      if (!mounted) return;
+
+      setState(() {
+        _rewards = _sortRewards(rewards);
+        _availableStars = stars;
+        _weeklyDays = weeklyDays;
+        _isLoading = false;
+        _hasLoadError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      // Stop the spinner and show an error with a "Try again" button
+      setState(() {
+        _isLoading = false;
+        _hasLoadError = true;
+      });
+    }
+  }
+
+  void _retryLoad() {
+    setState(() => _isLoading = true);
+    _loadRewards();
   }
 
   // Weekly reward first, then rewards not given yet (cheapest first),
@@ -136,7 +157,16 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
 
     if (confirmed != true) return;
 
-    await RewardStorage.deleteReward(reward.id);
+    try {
+      await RewardStorage.deleteReward(reward.id);
+    } catch (error) {
+      if (!mounted) return;
+      showErrorMessage(
+        context,
+        'Could not delete the reward. Please try again.',
+      );
+      return;
+    }
 
     if (!mounted) return;
 
@@ -183,11 +213,17 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
 
     // The weekly reward only saves the date, so it can be given
     // again next week. A normal reward is marked as redeemed for good.
-    await RewardStorage.updateReward(
-      reward.isWeekly
-          ? reward.copyWith(redeemedAt: DateTime.now())
-          : reward.copyWith(isRedeemed: true, redeemedAt: DateTime.now()),
-    );
+    try {
+      await RewardStorage.updateReward(
+        reward.isWeekly
+            ? reward.copyWith(redeemedAt: DateTime.now())
+            : reward.copyWith(isRedeemed: true, redeemedAt: DateTime.now()),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showErrorMessage(context, 'Could not give the reward. Please try again.');
+      return;
+    }
 
     if (!mounted) return;
 
@@ -229,25 +265,29 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
                 else ...[
                   _buildChildSelector(),
                   const SizedBox(height: 16),
-                  _buildStarsCard(),
-                  const SizedBox(height: 24),
-                  _buildRewardsTitle(),
-                  const SizedBox(height: 12),
-                  if (_rewards.isEmpty)
-                    _buildEmptyState()
-                  else
-                    ..._rewards.map(
-                      (reward) => _RewardCard(
-                        reward: reward,
-                        availableStars: _availableStars,
-                        weeklyDays: _weeklyDays,
-                        onEdit: () => _openRewardForm(reward: reward),
-                        onDelete: () => _confirmDelete(reward),
-                        onGive: () => _confirmGive(reward),
+                  if (_hasLoadError)
+                    LoadErrorView(onRetry: _retryLoad)
+                  else ...[
+                    _buildStarsCard(),
+                    const SizedBox(height: 24),
+                    _buildRewardsTitle(),
+                    const SizedBox(height: 12),
+                    if (_rewards.isEmpty)
+                      _buildEmptyState()
+                    else
+                      ..._rewards.map(
+                        (reward) => _RewardCard(
+                          reward: reward,
+                          availableStars: _availableStars,
+                          weeklyDays: _weeklyDays,
+                          onEdit: () => _openRewardForm(reward: reward),
+                          onDelete: () => _confirmDelete(reward),
+                          onGive: () => _confirmGive(reward),
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 8),
-                  _buildAddButton(),
+                    const SizedBox(height: 8),
+                    _buildAddButton(),
+                  ],
                 ],
               ],
             ),

@@ -4,6 +4,7 @@ import '../models/child.dart';
 import '../models/parent.dart';
 import '../models/task.dart';
 import '../services/task_storage.dart';
+import '../widgets/load_error_view.dart';
 import 'add_edit_task.dart';
 
 // The three filter tabs at the top of the task list
@@ -30,6 +31,7 @@ class _TaskManagementScreenState extends State<TaskManagementScreen> {
   List<Task> _tasks = [];
   TaskFilter _filter = TaskFilter.all;
   bool _isLoading = true;
+  bool _hasLoadError = false;
 
   @override
   void initState() {
@@ -49,16 +51,32 @@ class _TaskManagementScreenState extends State<TaskManagementScreen> {
       return;
     }
 
-    final tasks = await TaskStorage.getTasksForChild(
-      _selectedChild!.accessCode,
-    );
+    try {
+      final tasks = await TaskStorage.getTasksForChild(
+        _selectedChild!.accessCode,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
-      _tasks = _sortTasks(tasks);
-      _isLoading = false;
-    });
+      setState(() {
+        _tasks = _sortTasks(tasks);
+        _isLoading = false;
+        _hasLoadError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      // Stop the spinner and show an error with a "Try again" button
+      setState(() {
+        _isLoading = false;
+        _hasLoadError = true;
+      });
+    }
+  }
+
+  void _retryLoad() {
+    setState(() => _isLoading = true);
+    _loadTasks();
   }
 
   // Pending tasks first, then by priority (High first), then by due date
@@ -149,7 +167,13 @@ class _TaskManagementScreenState extends State<TaskManagementScreen> {
 
     if (confirmed != true) return;
 
-    await TaskStorage.deleteTask(task.id);
+    try {
+      await TaskStorage.deleteTask(task.id);
+    } catch (error) {
+      if (!mounted) return;
+      showErrorMessage(context, 'Could not delete the task. Please try again.');
+      return;
+    }
 
     if (!mounted) return;
 
@@ -163,7 +187,16 @@ class _TaskManagementScreenState extends State<TaskManagementScreen> {
   Future<void> _changePriority(Task task, TaskPriority priority) async {
     if (task.priority == priority) return;
 
-    await TaskStorage.updateTask(task.copyWith(priority: priority));
+    try {
+      await TaskStorage.updateTask(task.copyWith(priority: priority));
+    } catch (error) {
+      if (!mounted) return;
+      showErrorMessage(
+        context,
+        'Could not change the priority. Please try again.',
+      );
+      return;
+    }
 
     _loadTasks();
   }
@@ -207,7 +240,9 @@ class _TaskManagementScreenState extends State<TaskManagementScreen> {
                 else ...[
                   _buildChildSelector(),
                   const SizedBox(height: 16),
-                  if (_tasks.isEmpty)
+                  if (_hasLoadError)
+                    LoadErrorView(onRetry: _retryLoad)
+                  else if (_tasks.isEmpty)
                     _buildEmptyState()
                   else ...[
                     _buildSummary(),

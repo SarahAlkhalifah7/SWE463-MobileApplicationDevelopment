@@ -52,6 +52,8 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
 
   String _icon = rewardIcons.first;
   bool _isWeekly = false;
+  bool _isSaving = false;
+  String? _saveError;
 
   bool get _isEditing => widget.reward != null;
 
@@ -81,6 +83,11 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+
     final title = _titleController.text.trim();
 
     // The weekly reward is unlocked by days, so it needs no stars
@@ -90,24 +97,36 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
 
     Reward saved;
 
-    if (_isEditing) {
-      saved = widget.reward!.copyWith(
-        title: title,
-        icon: _icon,
-        requiredStars: requiredStars,
-        isWeekly: _isWeekly,
-      );
-      await RewardStorage.updateReward(saved);
-    } else {
-      saved = Reward(
-        id: RewardStorage.generateId(),
-        childId: widget.childId,
-        title: title,
-        icon: _icon,
-        requiredStars: requiredStars,
-        isWeekly: _isWeekly,
-      );
-      await RewardStorage.addReward(saved);
+    try {
+      if (_isEditing) {
+        saved = widget.reward!.copyWith(
+          title: title,
+          icon: _icon,
+          requiredStars: requiredStars,
+          isWeekly: _isWeekly,
+        );
+        await RewardStorage.updateReward(saved);
+      } else {
+        saved = Reward(
+          id: RewardStorage.generateId(),
+          childId: widget.childId,
+          title: title,
+          icon: _icon,
+          requiredStars: requiredStars,
+          isWeekly: _isWeekly,
+        );
+        await RewardStorage.addReward(saved);
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      // Keep the dialog open with what the parent typed,
+      // enable the button again and show the error inside the dialog
+      setState(() {
+        _isSaving = false;
+        _saveError = 'Could not save the reward. Please try again.';
+      });
+      return;
     }
 
     if (!mounted) return;
@@ -199,17 +218,28 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
                   },
                 ),
               ],
+              if (_saveError != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _saveError!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: _isSaving ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: _save,
+          // Disabled while saving so the reward is not saved twice
+          onPressed: _isSaving ? null : _save,
           style: ElevatedButton.styleFrom(
             backgroundColor: purple,
             foregroundColor: Colors.white,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/child.dart';
 import '../models/task.dart';
 import '../services/task_storage.dart';
+import '../widgets/load_error_view.dart';
 
 // One screen for both adding a new task and editing an existing one.
 // If [task] is null we are adding, otherwise we are editing.
@@ -30,13 +31,29 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
 
   // Emojis the parent can choose for a task
   static const List<String> taskIcons = [
-    '📝', '📚', '🧹', '🛏️', '🦷', '🎒',
-    '🧸', '🍽️', '🚿', '🐶', '🌱', '🎹',
+    '📝',
+    '📚',
+    '🧹',
+    '🛏️',
+    '🦷',
+    '🎒',
+    '🧸',
+    '🍽️',
+    '🚿',
+    '🐶',
+    '🌱',
+    '🎹',
   ];
 
   // Short names for weekdays (index 0 = Monday = weekday 1)
   static const List<String> weekdayNames = [
-    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
   ];
 
   final _formKey = GlobalKey<FormState>();
@@ -159,34 +176,44 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
         ? (_customDays..sort())
         : <int>[];
 
-    if (_isEditing) {
-      final updatedTask = widget.task!.copyWith(
-        childId: _childId,
-        title: title,
-        icon: _icon,
-        stars: stars,
-        priority: _priority,
-        dueDate: _fullDueDate,
-        clearDueDate: _fullDueDate == null,
-        recurrence: _recurrence,
-        customDays: customDays,
-      );
+    try {
+      if (_isEditing) {
+        final updatedTask = widget.task!.copyWith(
+          childId: _childId,
+          title: title,
+          icon: _icon,
+          stars: stars,
+          priority: _priority,
+          dueDate: _fullDueDate,
+          clearDueDate: _fullDueDate == null,
+          recurrence: _recurrence,
+          customDays: customDays,
+        );
 
-      await TaskStorage.updateTask(updatedTask);
-    } else {
-      final newTask = Task(
-        id: TaskStorage.generateId(),
-        childId: _childId,
-        title: title,
-        icon: _icon,
-        stars: stars,
-        priority: _priority,
-        dueDate: _fullDueDate,
-        recurrence: _recurrence,
-        customDays: customDays,
-      );
+        await TaskStorage.updateTask(updatedTask);
+      } else {
+        final newTask = Task(
+          id: TaskStorage.generateId(),
+          childId: _childId,
+          title: title,
+          icon: _icon,
+          stars: stars,
+          priority: _priority,
+          dueDate: _fullDueDate,
+          recurrence: _recurrence,
+          customDays: customDays,
+        );
 
-      await TaskStorage.addTask(newTask);
+        await TaskStorage.addTask(newTask);
+      }
+    } catch (error) {
+      if (!mounted) return;
+
+      // Saving failed: enable the button again and tell the parent.
+      // The form keeps what they typed, so they can try again.
+      setState(() => _isSaving = false);
+      showErrorMessage(context, 'Could not save the task. Please try again.');
+      return;
     }
 
     if (!mounted) return;
