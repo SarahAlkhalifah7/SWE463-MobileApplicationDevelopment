@@ -11,10 +11,7 @@ import '../services/task_storage.dart';
 import '../widgets/load_error_view.dart';
 
 class ChildProgressScreen extends StatefulWidget {
-  const ChildProgressScreen({
-    super.key,
-    required this.child,
-  });
+  const ChildProgressScreen({super.key, required this.child});
 
   final Child child;
 
@@ -56,7 +53,6 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
         _weeklyReward = weeklyReward;
         _isLoading = false;
       });
-  
     } catch (error) {
       if (!mounted) return;
 
@@ -79,9 +75,9 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
   // Counts every completion, so a daily task done 3 days counts 3
   int get _completedTasks => _tasks.totalCompletions;
 
-  int get _completedDaysThisWeek => ChallengeService.completedDaysThisWeek(
-    _tasks,
-  ).clamp(0, ChallengeService.daysNeeded);
+  int get _completedDaysThisWeek =>
+      ChallengeService.completedDaysThisWeek(_tasks)
+          .clamp(0, ChallengeService.daysNeeded);
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +85,7 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
       return const Scaffold(
         backgroundColor: Color(0xFFFFF9F0),
         body: Center(
-          child: CircularProgressIndicator(
-            color: Color(0xFF7563E8),
-          ),
+          child: CircularProgressIndicator(color: Color(0xFF7563E8)),
         ),
       );
     }
@@ -133,16 +127,12 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
 
             const SizedBox(height: 18),
 
-            _JourneyCard(
-              progress: starProgress,
-            ),
+            _JourneyCard(progress: starProgress),
 
             const SizedBox(height: 18),
 
             // Real streak (same value as the Home tab and the parent)
-            _StreakCard(
-              streak: _streak,
-            ),
+            _StreakCard(streak: _streak),
 
             const SizedBox(height: 18),
 
@@ -195,10 +185,7 @@ class _RewardProgressCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                reward?.icon ?? '🎁',
-                style: const TextStyle(fontSize: 30),
-              ),
+              Text(reward?.icon ?? '🎁', style: const TextStyle(fontSize: 30)),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -231,7 +218,7 @@ class _RewardProgressCard extends StatelessWidget {
             reward == null
                 ? '$stars stars'
                 : '${stars.clamp(0, reward.requiredStars)} / '
-                    '${reward.requiredStars} stars',
+                      '${reward.requiredStars} stars',
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               color: Color(0xFF7563E8),
@@ -252,9 +239,7 @@ class _RewardProgressCard extends StatelessWidget {
 }
 
 class _JourneyCard extends StatelessWidget {
-  const _JourneyCard({
-    required this.progress,
-  });
+  const _JourneyCard({required this.progress});
 
   final double progress;
 
@@ -278,10 +263,7 @@ class _JourneyCard extends StatelessWidget {
           children: [
             const Text(
               'Choose your adventure',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
@@ -341,10 +323,7 @@ class _JourneyStep extends StatelessWidget {
           backgroundColor: completed
               ? const Color(0xFF7563E8)
               : const Color(0xFFEAE7F8),
-          child: Icon(
-            icon,
-            color: completed ? Colors.white : Colors.grey,
-          ),
+          child: Icon(icon, color: completed ? Colors.white : Colors.grey),
         ),
         const SizedBox(height: 6),
         Text(
@@ -352,9 +331,7 @@ class _JourneyStep extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.bold,
-            color: completed
-                ? const Color(0xFF7563E8)
-                : Colors.grey,
+            color: completed ? const Color(0xFF7563E8) : Colors.grey,
           ),
         ),
       ],
@@ -363,9 +340,7 @@ class _JourneyStep extends StatelessWidget {
 }
 
 class _JourneyLine extends StatelessWidget {
-  const _JourneyLine({
-    required this.completed,
-  });
+  const _JourneyLine({required this.completed});
 
   final bool completed;
 
@@ -374,17 +349,13 @@ class _JourneyLine extends StatelessWidget {
     return Container(
       width: 35,
       height: 5,
-      color: completed
-          ? const Color(0xFF7563E8)
-          : const Color(0xFFEAE7F8),
+      color: completed ? const Color(0xFF7563E8) : const Color(0xFFEAE7F8),
     );
   }
 }
 
 class _StreakCard extends StatelessWidget {
-  const _StreakCard({
-    required this.streak,
-  });
+  const _StreakCard({required this.streak});
 
   final int streak;
 
@@ -398,19 +369,14 @@ class _StreakCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Text(
-            '🔥',
-            style: TextStyle(fontSize: 38),
-          ),
+          const Text('🔥', style: TextStyle(fontSize: 38)),
           const SizedBox(width: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
                 'Current Streak',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
               Text(
@@ -459,18 +425,11 @@ class _WeeklyChallengeCard extends StatelessWidget {
           children: [
             const Row(
               children: [
-                Icon(
-                  Icons.emoji_events,
-                  color: Color(0xFFFFC94A),
-                  size: 30,
-                ),
+                Icon(Icons.emoji_events, color: Color(0xFFFFC94A), size: 30),
                 SizedBox(width: 10),
                 Text(
                   'Weekly Challenge',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                 ),
               ],
             ),

@@ -59,7 +59,6 @@ class _ParentChildProgressScreenState extends State<ParentChildProgressScreen> {
         _streak = streak;
         _isLoading = false;
       });
-  
     } catch (error) {
       if (!mounted) return;
 

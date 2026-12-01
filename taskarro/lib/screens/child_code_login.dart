@@ -46,9 +46,7 @@ class _ChildCodeLoginScreenState extends State<ChildCodeLoginScreen> {
       _isLoading = true;
     });
 
-    final child = await _findChildByCode(
-      _codeController.text.trim(),
-    );
+    final child = await _findChildByCode(_codeController.text.trim());
 
     if (!mounted) return;
 
@@ -59,9 +57,7 @@ class _ChildCodeLoginScreenState extends State<ChildCodeLoginScreen> {
     if (child == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Child code not found. Please try again.',
-          ),
+          content: Text('Child code not found. Please try again.'),
         ),
       );
       return;
@@ -69,9 +65,7 @@ class _ChildCodeLoginScreenState extends State<ChildCodeLoginScreen> {
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (_) => ChildModeScreen(child: child),
-      ),
+      MaterialPageRoute(builder: (_) => ChildModeScreen(child: child)),
     );
   }
 
@@ -88,9 +82,7 @@ class _ChildCodeLoginScreenState extends State<ChildCodeLoginScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 420,
-              ),
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -132,13 +124,11 @@ class _ChildCodeLoginScreenState extends State<ChildCodeLoginScreen> {
                         border: OutlineInputBorder(),
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Please enter your child code';
                         }
 
-                        if (!RegExp(r'^\d{4}$')
-                            .hasMatch(value.trim())) {
+                        if (!RegExp(r'^\d{4}$').hasMatch(value.trim())) {
                           return 'Code must contain exactly 4 digits';
                         }
 

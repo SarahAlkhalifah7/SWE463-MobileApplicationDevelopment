@@ -10,10 +10,7 @@ import '../services/task_storage.dart';
 import '../widgets/load_error_view.dart';
 
 class ChildTasksScreen extends StatefulWidget {
-  const ChildTasksScreen({
-    super.key,
-    required this.child,
-  });
+  const ChildTasksScreen({super.key, required this.child});
 
   final Child child;
 
@@ -106,25 +103,19 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
 
     setState(() => _streak = streak);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('+${task.stars} stars earned!'),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('+${task.stars} stars earned!')));
   }
 
   @override
   Widget build(BuildContext context) {
-    final completedTasks =
-        _tasks.where((task) => task.isCompleted).length;
+    final completedTasks = _tasks.where((task) => task.isCompleted).length;
 
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Color(0xFFFFF9F0),
         body: Center(
-          child: CircularProgressIndicator(
-            color: Color(0xFF7563E8),
-          ),
+          child: CircularProgressIndicator(color: Color(0xFF7563E8)),
         ),
       );
     }
@@ -132,10 +123,7 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
     if (_errorMessage != null) {
       return Scaffold(
         backgroundColor: const Color(0xFFFFF9F0),
-        body: LoadErrorView(
-          message: _errorMessage!,
-          onRetry: _retryLoad,
-        ),
+        body: LoadErrorView(message: _errorMessage!, onRetry: _retryLoad),
       );
     }
 
@@ -169,16 +157,11 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
               children: [
                 const Text(
                   "Today's Missions 🚀",
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 Text(
                   '$completedTasks of ${_tasks.length} done',
-                  style: const TextStyle(
-                    color: Color(0xFF7563E8),
-                  ),
+                  style: const TextStyle(color: Color(0xFF7563E8)),
                 ),
               ],
             ),
@@ -191,9 +174,7 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: const Color(0xFFE8E3F5),
-                  ),
+                  border: Border.all(color: const Color(0xFFE8E3F5)),
                 ),
                 child: const Column(
                   children: [
@@ -214,9 +195,7 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
                     Text(
                       'Enjoy your free time! New missions will show up here.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey,
-                      ),
+                      style: TextStyle(color: Colors.grey),
                     ),
                   ],
                 ),
@@ -231,10 +210,7 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
 
             const SizedBox(height: 12),
 
-            _RewardCard(
-              stars: _availableStars,
-              reward: _nextReward,
-            ),
+            _RewardCard(stars: _availableStars, reward: _nextReward),
           ],
         ),
       ),
@@ -267,23 +243,14 @@ class _ProgressCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.star_rounded,
-            color: Color(0xFFFFC94A),
-            size: 42,
-          ),
+          const Icon(Icons.star_rounded, color: Color(0xFFFFC94A), size: 42),
           const SizedBox(width: 10),
 
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'My Stars',
-                  style: TextStyle(
-                    color: Colors.black54,
-                  ),
-                ),
+                const Text('My Stars', style: TextStyle(color: Colors.black54)),
                 Text(
                   '$stars',
                   style: const TextStyle(
@@ -307,10 +274,7 @@ class _ProgressCard extends StatelessWidget {
           const SizedBox(width: 12),
 
           // Real streak from StreakService (same value the parent sees)
-          Text(
-            '🔥 $streak day\nstreak',
-            textAlign: TextAlign.center,
-          ),
+          Text('🔥 $streak day\nstreak', textAlign: TextAlign.center),
         ],
       ),
     );
@@ -318,10 +282,7 @@ class _ProgressCard extends StatelessWidget {
 }
 
 class _TaskCard extends StatelessWidget {
-  const _TaskCard({
-    required this.task,
-    required this.onComplete,
-  });
+  const _TaskCard({required this.task, required this.onComplete});
 
   final Task task;
   final VoidCallback onComplete;
@@ -331,20 +292,14 @@ class _TaskCard extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
-      color: task.isCompleted
-          ? const Color(0xFFEAF8F0)
-          : Colors.white,
+      color: task.isCompleted ? const Color(0xFFEAF8F0) : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(
-          color: Color(0xFFE8E3F5),
-        ),
+        side: const BorderSide(color: Color(0xFFE8E3F5)),
       ),
       child: ListTile(
         leading: Icon(
-          task.isCompleted
-              ? Icons.check_circle
-              : Icons.radio_button_unchecked,
+          task.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
           color: task.isCompleted
               ? const Color(0xFF48A878)
               : const Color(0xFF7563E8),
@@ -353,21 +308,12 @@ class _TaskCard extends StatelessWidget {
           task.title,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            decoration: task.isCompleted
-                ? TextDecoration.lineThrough
-                : null,
+            decoration: task.isCompleted ? TextDecoration.lineThrough : null,
           ),
         ),
-        subtitle: Text(
-          '${task.dueLabel} • +${task.stars} stars',
-        ),
+        subtitle: Text('${task.dueLabel} • +${task.stars} stars'),
         trailing: task.isCompleted
-            ? const Text(
-                'DONE',
-                style: TextStyle(
-                  color: Color(0xFF48A878),
-                ),
-              )
+            ? const Text('DONE', style: TextStyle(color: Color(0xFF48A878)))
             : FilledButton(
                 onPressed: onComplete,
                 child: const Text('Complete'),
@@ -378,10 +324,7 @@ class _TaskCard extends StatelessWidget {
 }
 
 class _RewardCard extends StatelessWidget {
-  const _RewardCard({
-    required this.stars,
-    required this.reward,
-  });
+  const _RewardCard({required this.stars, required this.reward});
 
   final int stars;
 
@@ -419,9 +362,7 @@ class _RewardCard extends StatelessWidget {
         children: [
           Text(
             '${reward.icon} Next reward: ${reward.title}',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(
