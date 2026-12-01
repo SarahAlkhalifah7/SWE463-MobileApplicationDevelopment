@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/task.dart';
+import 'storage_exception.dart';
 
 class TaskStorage {
   static const String _tasksKey = 'tasks';
@@ -58,7 +59,12 @@ class TaskStorage {
 
     final tasksData = tasks.map((task) => jsonEncode(task.toJson())).toList();
 
-    await prefs.setStringList(_tasksKey, tasksData);
+    final saved = await prefs.setStringList(_tasksKey, tasksData);
+
+    // setStringList returns false if the data could not be written
+    if (!saved) {
+      throw const StorageException('Could not save tasks on this device.');
+    }
   }
 
   // Add a new task

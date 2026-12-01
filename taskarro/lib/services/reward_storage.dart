@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/reward.dart';
+import 'storage_exception.dart';
 
 class RewardStorage {
   static const String _rewardsKey = 'rewards';
@@ -70,7 +71,12 @@ class RewardStorage {
         .map((reward) => jsonEncode(reward.toJson()))
         .toList();
 
-    await prefs.setStringList(_rewardsKey, rewardsData);
+    final saved = await prefs.setStringList(_rewardsKey, rewardsData);
+
+    // setStringList returns false if the data could not be written
+    if (!saved) {
+      throw const StorageException('Could not save rewards on this device.');
+    }
   }
 
   // Add a new reward
