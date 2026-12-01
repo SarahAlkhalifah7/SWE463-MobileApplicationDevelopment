@@ -5,6 +5,7 @@ class Reward {
     required this.title,
     required this.requiredStars,
     this.icon = '🎁',
+    this.isWeekly = false,
     this.isRedeemed = false,
     this.redeemedAt,
     DateTime? createdAt,
@@ -22,13 +23,31 @@ class Reward {
   final String icon;
 
   // How many stars the child needs to unlock this reward
+  // (0 for the weekly reward, which is unlocked by days, not stars)
   final int requiredStars;
 
-  // true after the parent gives the reward to the child
+  // true for the weekly challenge reward. It is unlocked by completing
+  // tasks on 5 days in the same week, and can be given once every week.
+  final bool isWeekly;
+
+  // true after the parent gives a normal reward to the child
+  // (the weekly reward uses redeemedAt instead, see givenThisWeek)
   final bool isRedeemed;
   final DateTime? redeemedAt;
 
   final DateTime createdAt;
+
+  // Monday 00:00 of the week that contains [date]
+  static DateTime startOfWeek(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    return day.subtract(Duration(days: day.weekday - 1));
+  }
+
+  // Was the weekly reward already given during the current week?
+  bool get givenThisWeek {
+    if (!isWeekly || redeemedAt == null) return false;
+    return !redeemedAt!.isBefore(startOfWeek(DateTime.now()));
+  }
 
   // The child can get the reward when they have enough stars
   bool isAvailable(int childStars) {
@@ -54,6 +73,7 @@ class Reward {
     String? title,
     String? icon,
     int? requiredStars,
+    bool? isWeekly,
     bool? isRedeemed,
     DateTime? redeemedAt,
   }) {
@@ -63,6 +83,7 @@ class Reward {
       title: title ?? this.title,
       icon: icon ?? this.icon,
       requiredStars: requiredStars ?? this.requiredStars,
+      isWeekly: isWeekly ?? this.isWeekly,
       isRedeemed: isRedeemed ?? this.isRedeemed,
       redeemedAt: redeemedAt ?? this.redeemedAt,
       createdAt: createdAt,
@@ -77,6 +98,7 @@ class Reward {
       'title': title,
       'icon': icon,
       'requiredStars': requiredStars,
+      'isWeekly': isWeekly,
       'isRedeemed': isRedeemed,
       'redeemedAt': redeemedAt?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
@@ -91,6 +113,8 @@ class Reward {
       title: json['title'] as String,
       icon: json['icon'] as String? ?? '🎁',
       requiredStars: json['requiredStars'] as int,
+      // Rewards saved before this field existed are normal rewards
+      isWeekly: json['isWeekly'] as bool? ?? false,
       isRedeemed: json['isRedeemed'] as bool? ?? false,
       redeemedAt: json['redeemedAt'] == null
           ? null

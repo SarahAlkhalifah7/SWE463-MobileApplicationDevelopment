@@ -14,11 +14,12 @@ class StarService {
   }
 
   // Stars already spent on rewards the parent has given
+  // (the weekly reward is free, it is earned by completing the challenge)
   static Future<int> getSpentStars(String childId) async {
     final rewards = await RewardStorage.getRewardsForChild(childId);
 
     return rewards
-        .where((reward) => reward.isRedeemed)
+        .where((reward) => !reward.isWeekly && reward.isRedeemed)
         .fold<int>(0, (total, reward) => total + reward.requiredStars);
   }
 

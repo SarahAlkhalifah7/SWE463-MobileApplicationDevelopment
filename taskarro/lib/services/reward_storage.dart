@@ -32,15 +32,34 @@ class RewardStorage {
     return rewards.where((reward) => reward.childId == childId).toList();
   }
 
-  // The reward the child is working towards:
-  // the cheapest reward that has not been given yet (null if none)
+  // The star reward the child is working towards:
+  // the cheapest one that has not been given yet (null if none).
+  // The weekly reward is not included because it is not bought with stars.
   static Future<Reward?> getNextReward(String childId) async {
     final rewards = await getRewardsForChild(childId);
 
-    final activeRewards = rewards.where((reward) => !reward.isRedeemed).toList()
-      ..sort((a, b) => a.requiredStars.compareTo(b.requiredStars));
+    return nextStarReward(rewards);
+  }
+
+  // Same as getNextReward, for screens that already loaded the rewards
+  static Reward? nextStarReward(List<Reward> rewards) {
+    final activeRewards =
+        rewards
+            .where((reward) => !reward.isWeekly && !reward.isRedeemed)
+            .toList()
+          ..sort((a, b) => a.requiredStars.compareTo(b.requiredStars));
 
     return activeRewards.isEmpty ? null : activeRewards.first;
+  }
+
+  // The child's weekly challenge reward (null if the parent set none)
+  static Future<Reward?> getWeeklyReward(String childId) async {
+    final rewards = await getRewardsForChild(childId);
+
+    for (final reward in rewards) {
+      if (reward.isWeekly) return reward;
+    }
+    return null;
   }
 
   // Save all rewards
