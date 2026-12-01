@@ -6,6 +6,7 @@ import '../models/task.dart';
 import '../services/challenge_service.dart';
 import '../services/reward_storage.dart';
 import '../services/task_storage.dart';
+import '../widgets/load_error_view.dart';
 
 class ChildChallengesScreen extends StatefulWidget {
   const ChildChallengesScreen({
@@ -25,6 +26,7 @@ class _ChildChallengesScreenState
   List<Task> _tasks = [];
   Reward? _weeklyReward; // set by the parent (null if none)
   bool _isLoading = true;
+  bool _hasLoadError = false;
 
   @override
   void initState() {
@@ -33,20 +35,39 @@ class _ChildChallengesScreenState
   }
 
   Future<void> _loadTasks() async {
-    final tasks = await TaskStorage.getTasksForChild(
-      widget.child.accessCode,
-    );
-    final weeklyReward = await RewardStorage.getWeeklyReward(
-      widget.child.accessCode,
-    );
+    try {
+      final tasks = await TaskStorage.getTasksForChild(
+        widget.child.accessCode,
+      );
+      final weeklyReward = await RewardStorage.getWeeklyReward(
+        widget.child.accessCode,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
+      setState(() {
+        _tasks = tasks;
+        _weeklyReward = weeklyReward;
+        _isLoading = false;
+      });
+  
+    } catch (error) {
+      if (!mounted) return;
+
+      // Stop the spinner and show an error with a "Try again" button
+      setState(() {
+        _isLoading = false;
+        _hasLoadError = true;
+      });
+    }
+  }
+
+  void _retryLoad() {
     setState(() {
-      _tasks = tasks;
-      _weeklyReward = weeklyReward;
-      _isLoading = false;
+      _isLoading = true;
+      _hasLoadError = false;
     });
+    _loadTasks();
   }
 
   // Days this week with at least one completed task (from task history)
@@ -89,6 +110,13 @@ class _ChildChallengesScreenState
             color: Color(0xFF7563E8),
           ),
         ),
+      );
+    }
+
+    if (_hasLoadError) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFFFF9F0),
+        body: LoadErrorView(onRetry: _retryLoad),
       );
     }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/child.dart';
 import '../models/task.dart';
 import '../services/task_storage.dart';
+import '../widgets/load_error_view.dart';
 
 class ChildBadgesScreen extends StatefulWidget {
   const ChildBadgesScreen({
@@ -19,6 +20,7 @@ class ChildBadgesScreen extends StatefulWidget {
 class _ChildBadgesScreenState extends State<ChildBadgesScreen> {
   List<Task> _tasks = [];
   bool _isLoading = true;
+  bool _hasLoadError = false;
 
   @override
   void initState() {
@@ -27,16 +29,35 @@ class _ChildBadgesScreenState extends State<ChildBadgesScreen> {
   }
 
   Future<void> _loadTasks() async {
-    final tasks = await TaskStorage.getTasksForChild(
-      widget.child.accessCode,
-    );
+    try {
+      final tasks = await TaskStorage.getTasksForChild(
+        widget.child.accessCode,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
+      setState(() {
+        _tasks = tasks;
+        _isLoading = false;
+      });
+  
+    } catch (error) {
+      if (!mounted) return;
+
+      // Stop the spinner and show an error with a "Try again" button
+      setState(() {
+        _isLoading = false;
+        _hasLoadError = true;
+      });
+    }
+  }
+
+  void _retryLoad() {
     setState(() {
-      _tasks = tasks;
-      _isLoading = false;
+      _isLoading = true;
+      _hasLoadError = false;
     });
+    _loadTasks();
   }
 
   // These use each task's completion history, so repeating
@@ -57,6 +78,13 @@ class _ChildBadgesScreenState extends State<ChildBadgesScreen> {
             color: Color(0xFF7563E8),
           ),
         ),
+      );
+    }
+
+    if (_hasLoadError) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFFFF9F0),
+        body: LoadErrorView(onRetry: _retryLoad),
       );
     }
 

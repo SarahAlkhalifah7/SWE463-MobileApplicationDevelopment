@@ -7,6 +7,7 @@ import '../services/reward_storage.dart';
 import '../services/star_service.dart';
 import '../services/streak_service.dart';
 import '../services/task_storage.dart';
+import '../widgets/load_error_view.dart';
 
 class ChildTasksScreen extends StatefulWidget {
   const ChildTasksScreen({
@@ -63,6 +64,14 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
     }
   }
 
+  void _retryLoad() {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    _loadTasks();
+  }
+
   Future<void> _completeTask(Task task) async {
     if (task.isCompleted) return;
 
@@ -72,7 +81,21 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
       _availableStars += task.stars;
     });
 
-    await TaskStorage.updateTask(task);
+    try {
+      await TaskStorage.updateTask(task);
+    } catch (error) {
+      if (!mounted) return;
+
+      // Saving failed: undo the change so the screen matches saved data
+      setState(() {
+        task.isCompleted = false;
+        task.completedAt = null;
+        task.completionHistory.removeLast();
+        _availableStars -= task.stars;
+      });
+      showErrorMessage(context, 'Could not save. Please try again.');
+      return;
+    }
 
     // Completing a task can start or extend the streak
     final streak = await StreakService.getCurrentStreak(
@@ -109,8 +132,9 @@ class _ChildTasksScreenState extends State<ChildTasksScreen> {
     if (_errorMessage != null) {
       return Scaffold(
         backgroundColor: const Color(0xFFFFF9F0),
-        body: Center(
-          child: Text(_errorMessage!),
+        body: LoadErrorView(
+          message: _errorMessage!,
+          onRetry: _retryLoad,
         ),
       );
     }

@@ -8,6 +8,7 @@ import '../services/reward_storage.dart';
 import '../services/star_service.dart';
 import '../services/streak_service.dart';
 import '../services/task_storage.dart';
+import '../widgets/load_error_view.dart';
 
 class ChildProgressScreen extends StatefulWidget {
   const ChildProgressScreen({
@@ -28,6 +29,7 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
   Reward? _nextReward;
   Reward? _weeklyReward;
   bool _isLoading = true;
+  bool _hasLoadError = false;
 
   @override
   void initState() {
@@ -36,23 +38,42 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
   }
 
   Future<void> _loadProgress() async {
-    final childId = widget.child.accessCode;
-    final tasks = await TaskStorage.getTasksForChild(childId);
-    final stars = await StarService.getAvailableStars(childId);
-    final nextReward = await RewardStorage.getNextReward(childId);
-    final weeklyReward = await RewardStorage.getWeeklyReward(childId);
-    final streak = await StreakService.getCurrentStreak(childId);
+    try {
+      final childId = widget.child.accessCode;
+      final tasks = await TaskStorage.getTasksForChild(childId);
+      final stars = await StarService.getAvailableStars(childId);
+      final nextReward = await RewardStorage.getNextReward(childId);
+      final weeklyReward = await RewardStorage.getWeeklyReward(childId);
+      final streak = await StreakService.getCurrentStreak(childId);
 
-    if (!mounted) return;
+      if (!mounted) return;
 
+      setState(() {
+        _tasks = tasks;
+        _availableStars = stars;
+        _streak = streak;
+        _nextReward = nextReward;
+        _weeklyReward = weeklyReward;
+        _isLoading = false;
+      });
+  
+    } catch (error) {
+      if (!mounted) return;
+
+      // Stop the spinner and show an error with a "Try again" button
+      setState(() {
+        _isLoading = false;
+        _hasLoadError = true;
+      });
+    }
+  }
+
+  void _retryLoad() {
     setState(() {
-      _tasks = tasks;
-      _availableStars = stars;
-      _streak = streak;
-      _nextReward = nextReward;
-      _weeklyReward = weeklyReward;
-      _isLoading = false;
+      _isLoading = true;
+      _hasLoadError = false;
     });
+    _loadProgress();
   }
 
   // Counts every completion, so a daily task done 3 days counts 3
@@ -72,6 +93,13 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
             color: Color(0xFF7563E8),
           ),
         ),
+      );
+    }
+
+    if (_hasLoadError) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFFFF9F0),
+        body: LoadErrorView(onRetry: _retryLoad),
       );
     }
 

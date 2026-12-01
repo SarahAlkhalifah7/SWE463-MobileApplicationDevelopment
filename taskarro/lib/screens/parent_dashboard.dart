@@ -216,11 +216,14 @@ class ParentDashboard extends StatelessWidget {
                                   child.accessCode,
                                 ),
                                 builder: (context, snapshot) {
-                                  final stars = snapshot.data ?? 0;
+                                  // "–" instead of a fake 0 if loading fails
+                                  final stars = snapshot.hasError
+                                      ? '–'
+                                      : '${snapshot.data ?? 0}';
 
                                   return _buildStat(
                                     icon: '⭐',
-                                    value: '$stars',
+                                    value: stars,
                                     label: 'Stars',
                                   );
                                 },
@@ -235,11 +238,13 @@ class ParentDashboard extends StatelessWidget {
                                   child.accessCode,
                                 ),
                                 builder: (context, snapshot) {
-                                  final streak = snapshot.data ?? 0;
+                                  final streak = snapshot.hasError
+                                      ? '–'
+                                      : '${snapshot.data ?? 0}';
 
                                   return _buildStat(
                                     icon: '🔥',
-                                    value: '$streak',
+                                    value: streak,
                                     label: 'Day Streak',
                                   );
                                 },
@@ -256,6 +261,10 @@ class ParentDashboard extends StatelessWidget {
                             child.accessCode,
                           ),
                           builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return _buildLoadError('missions');
+                            }
+
                             final tasks = snapshot.data ?? [];
 
                             final completedTasks = tasks
@@ -317,6 +326,10 @@ class ParentDashboard extends StatelessWidget {
                               return const Center(
                                 child: CircularProgressIndicator(),
                               );
+                            }
+
+                            if (snapshot.hasError) {
+                              return _buildLoadError('rewards');
                             }
 
                             final rewards = snapshot.data ?? [];
@@ -479,6 +492,22 @@ class ParentDashboard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  // Small red line shown when part of the dashboard could not be loaded
+  Widget _buildLoadError(String what) {
+    return Row(
+      children: [
+        Icon(Icons.error_outline, color: Colors.red.shade700, size: 18),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            'Could not load $what. Open this tab again to retry.',
+            style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+          ),
+        ),
+      ],
     );
   }
 

@@ -8,6 +8,7 @@ import '../models/task.dart';
 import '../services/reward_storage.dart';
 import '../services/star_service.dart';
 import '../services/task_storage.dart';
+import '../widgets/load_error_view.dart';
 import '../services/streak_service.dart';
 
 class ParentChildProgressScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class ParentChildProgressScreen extends StatefulWidget {
 
 class _ParentChildProgressScreenState extends State<ParentChildProgressScreen> {
   bool _isLoading = true;
+  bool _hasLoadError = false;
 
   List<Task> _tasks = [];
   List<Reward> _rewards = [];
@@ -36,26 +38,45 @@ class _ParentChildProgressScreenState extends State<ParentChildProgressScreen> {
   }
 
   Future<void> _loadProgress() async {
-    final childId = widget.child.accessCode;
+    try {
+      final childId = widget.child.accessCode;
 
-    final tasks = await TaskStorage.getTasksForChild(childId);
+      final tasks = await TaskStorage.getTasksForChild(childId);
 
-    final rewards = await RewardStorage.getRewardsForChild(childId);
+      final rewards = await RewardStorage.getRewardsForChild(childId);
 
-    final earnedStars = await StarService.getEarnedStars(childId);
+      final earnedStars = await StarService.getEarnedStars(childId);
 
-    final availableStars = await StarService.getAvailableStars(childId);
-    final streak = await StreakService.getCurrentStreak(childId);
-    if (!mounted) return;
+      final availableStars = await StarService.getAvailableStars(childId);
+      final streak = await StreakService.getCurrentStreak(childId);
+      if (!mounted) return;
 
+      setState(() {
+        _tasks = tasks;
+        _rewards = rewards;
+        _earnedStars = earnedStars;
+        _availableStars = availableStars;
+        _streak = streak;
+        _isLoading = false;
+      });
+  
+    } catch (error) {
+      if (!mounted) return;
+
+      // Stop the spinner and show an error with a "Try again" button
+      setState(() {
+        _isLoading = false;
+        _hasLoadError = true;
+      });
+    }
+  }
+
+  void _retryLoad() {
     setState(() {
-      _tasks = tasks;
-      _rewards = rewards;
-      _earnedStars = earnedStars;
-      _availableStars = availableStars;
-      _streak = streak;
-      _isLoading = false;
+      _isLoading = true;
+      _hasLoadError = false;
     });
+    _loadProgress();
   }
 
   @override
@@ -69,6 +90,18 @@ class _ParentChildProgressScreenState extends State<ParentChildProgressScreen> {
           title: Text('${widget.child.name}\'s Progress'),
         ),
         body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_hasLoadError) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFFFF9F0),
+        appBar: AppBar(
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          foregroundColor: Colors.white,
+          title: Text('${widget.child.name}\'s Progress'),
+        ),
+        body: LoadErrorView(onRetry: _retryLoad),
       );
     }
 
