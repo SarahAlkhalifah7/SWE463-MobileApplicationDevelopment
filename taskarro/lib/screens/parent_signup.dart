@@ -11,6 +11,7 @@ import '../models/child.dart';
 import '../models/parent.dart';
 
 import '../services/account_storage.dart';
+import '../utils/validators.dart';
 
 class ParentSignUpScreen extends StatefulWidget {
   const ParentSignUpScreen({super.key});
@@ -231,17 +232,8 @@ class _ParentSignUpScreenState extends State<ParentSignUpScreen> {
                         prefixIcon: Icon(Icons.email_outlined),
                         border: OutlineInputBorder(),
                       ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your email';
-                        }
-
-                        if (!value.contains('@')) {
-                          return 'Please enter a valid email';
-                        }
-
-                        return null;
-                      },
+                      // Checks the full format, not only the @
+                      validator: Validators.email,
                     ),
 
                     const SizedBox(height: 16),

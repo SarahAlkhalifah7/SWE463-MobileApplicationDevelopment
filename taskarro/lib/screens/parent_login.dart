@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/account_storage.dart';
 import 'parent_mode.dart';
 import 'parent_signup.dart';
+import '../utils/validators.dart';
 
 class ParentLoginScreen extends StatefulWidget {
   const ParentLoginScreen({super.key});
@@ -98,17 +99,8 @@ class _ParentLoginScreenState extends State<ParentLoginScreen> {
                         border: OutlineInputBorder(),
                       ),
 
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your email';
-                        }
-
-                        if (!value.contains('@')) {
-                          return 'Please enter a valid email';
-                        }
-
-                        return null;
-                      },
+                      // Checks the full format, not only the @
+                      validator: Validators.email,
                     ),
 
                     const SizedBox(height: 20),
