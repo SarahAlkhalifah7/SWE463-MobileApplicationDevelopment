@@ -5,6 +5,7 @@ import '../models/child.dart';
 import 'child_tasks.dart';
 import 'child_challenges.dart';
 import 'child_badges.dart';
+import 'child_profile.dart';
 
 class ChildModeScreen extends StatefulWidget {
   const ChildModeScreen({super.key, required this.child});
@@ -18,13 +19,28 @@ class ChildModeScreen extends StatefulWidget {
 class _ChildModeScreenState extends State<ChildModeScreen> {
   int selectedIndex = 0;
 
+  // Kept here so a new character chosen in Profile shows on every tab
+  late Child _child;
+
+  @override
+  void initState() {
+    super.initState();
+    _child = widget.child;
+  }
+
   @override
   Widget build(BuildContext context) {
     final screens = <Widget>[
-      ChildTasksScreen(child: widget.child),
-      ChildProgressScreen(child: widget.child),
-      ChildChallengesScreen(child: widget.child),
-      ChildBadgesScreen(child: widget.child),
+      ChildTasksScreen(child: _child),
+      ChildProgressScreen(child: _child),
+      ChildChallengesScreen(child: _child),
+      ChildBadgesScreen(child: _child),
+      ChildProfileScreen(
+        child: _child,
+        onChildUpdated: (updatedChild) {
+          setState(() => _child = updatedChild);
+        },
+      ),
     ];
 
     return Scaffold(
@@ -60,6 +76,11 @@ class _ChildModeScreenState extends State<ChildModeScreen> {
             icon: Icon(Icons.emoji_events_outlined),
             selectedIcon: Icon(Icons.emoji_events),
             label: 'Badges',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),
