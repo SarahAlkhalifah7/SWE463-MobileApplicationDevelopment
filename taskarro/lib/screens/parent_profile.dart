@@ -5,6 +5,7 @@ import 'welcome_screen.dart';
 import '../models/child.dart';
 import '../services/account_storage.dart';
 import 'edit_child.dart';
+import '../services/child_service.dart';
 
 class ParentProfileScreen extends StatelessWidget {
   const ParentProfileScreen({
@@ -206,8 +207,21 @@ class ParentProfileScreen extends StatelessWidget {
                                       await Navigator.push<Child>(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) =>
-                                              EditChildScreen(child: child),
+                                          builder: (_) => EditChildScreen(
+                                            child: child,
+                                            onDelete: () async {
+                                              // Removes the child, their
+                                              // tasks and their rewards
+                                              final updatedParent =
+                                                  await ChildService.deleteChild(
+                                                    parent,
+                                                    child,
+                                                  );
+
+                                              // Update Home + Profile
+                                              onParentUpdated(updatedParent);
+                                            },
+                                          ),
                                         ),
                                       );
 

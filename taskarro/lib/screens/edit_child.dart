@@ -4,13 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/child.dart';
+import '../widgets/load_error_view.dart';
 
 import 'package:flutter/services.dart';
 
 class EditChildScreen extends StatefulWidget {
-  const EditChildScreen({super.key, required this.child});
+  const EditChildScreen({super.key, required this.child, this.onDelete});
 
   final Child child;
+
+  // Deletes the child (and their tasks and rewards).
+  // Given by the Profile screen, which owns the parent account.
+  final Future<void> Function()? onDelete;
 
   @override
   State<EditChildScreen> createState() => _EditChildScreenState();
@@ -121,6 +126,54 @@ class _EditChildScreenState extends State<EditChildScreen> {
     );
 
     Navigator.pop(context, updatedChild);
+  }
+
+  bool _isDeleting = false;
+
+  // Ask first, because the child's tasks and rewards are deleted too
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Delete ${widget.child.name}?'),
+        content: const Text(
+          'This also deletes all of their tasks, stars and rewards. '
+          'It cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || widget.onDelete == null) return;
+
+    setState(() => _isDeleting = true);
+
+    try {
+      await widget.onDelete!();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isDeleting = false);
+      showErrorMessage(
+        context,
+        'Could not delete the child. Please try again.',
+      );
+      return;
+    }
+
+    if (!mounted) return;
+
+    // null = nothing to update, the child is gone
+    Navigator.pop(context);
   }
 
   @override
@@ -357,13 +410,34 @@ class _EditChildScreenState extends State<EditChildScreen> {
                     width: double.infinity,
                     height: 52,
                     child: FilledButton(
-                      onPressed: _saveChanges,
+                      onPressed: _isDeleting ? null : _saveChanges,
                       child: const Text(
                         'Save Changes',
                         style: TextStyle(fontSize: 16),
                       ),
                     ),
                   ),
+
+                  // Delete
+                  if (widget.onDelete != null) ...[
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton.icon(
+                        onPressed: _isDeleting ? null : _confirmDelete,
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text(
+                          'Delete Child',
+                          style: TextStyle(fontSize: 16),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red.shade700,
+                          side: BorderSide(color: Colors.red.shade200),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
