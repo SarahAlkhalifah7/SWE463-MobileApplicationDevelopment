@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/child.dart';
 import '../models/parent.dart';
 import '../models/reward.dart';
+import '../services/challenge_service.dart';
 import '../services/reward_storage.dart';
 import '../services/star_service.dart';
 import 'reward_form_dialog.dart';
@@ -29,6 +30,7 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
 
   List<Reward> _rewards = [];
   int _availableStars = 0;
+  int _weeklyDays = 0; // days this week with a completed task
   bool _isLoading = true;
 
   @override
@@ -52,19 +54,25 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
     final childId = _selectedChild!.accessCode;
     final rewards = await RewardStorage.getRewardsForChild(childId);
     final stars = await StarService.getAvailableStars(childId);
+    final weeklyDays = await ChallengeService.getCompletedDaysThisWeek(childId);
 
     if (!mounted) return;
 
     setState(() {
       _rewards = _sortRewards(rewards);
       _availableStars = stars;
+      _weeklyDays = weeklyDays;
       _isLoading = false;
     });
   }
 
-  // Rewards not given yet first (cheapest first), given rewards at the end
+  // Weekly reward first, then rewards not given yet (cheapest first),
+  // and given rewards at the end
   List<Reward> _sortRewards(List<Reward> rewards) {
     rewards.sort((a, b) {
+      if (a.isWeekly != b.isWeekly) {
+        return a.isWeekly ? -1 : 1;
+      }
       if (a.isRedeemed != b.isRedeemed) {
         return a.isRedeemed ? 1 : -1;
       }
@@ -85,10 +93,19 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
 
   // Open the reward form. Pass a reward to edit it, or nothing to add one.
   Future<void> _openRewardForm({Reward? reward}) async {
+    // Each child has only one weekly reward: the switch is shown only if
+    // there is no other weekly reward (or we are editing that one)
+    final hasOtherWeekly = _rewards.any(
+      (r) => r.isWeekly && r.id != reward?.id,
+    );
+
     final saved = await showDialog<Reward>(
       context: context,
-      builder: (_) =>
-          RewardFormDialog(childId: _selectedChild!.accessCode, reward: reward),
+      builder: (_) => RewardFormDialog(
+        childId: _selectedChild!.accessCode,
+        reward: reward,
+        canBeWeekly: !hasOtherWeekly,
+      ),
     );
 
     if (saved != null) {
@@ -129,7 +146,8 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
     _loadRewards();
   }
 
-  // The parent gives the reward to the child. Its stars are then spent.
+  // The parent gives the reward to the child.
+  // A normal reward spends stars; the weekly reward is free.
   Future<void> _confirmGive(Reward reward) async {
     final childName = _selectedChild!.name;
 
@@ -138,8 +156,11 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
       builder: (context) => AlertDialog(
         title: Text('Give ${reward.icon} ${reward.title}?'),
         content: Text(
-          '${reward.requiredStars} stars will be used from '
-          "$childName's $_availableStars stars.",
+          reward.isWeekly
+              ? '$childName finished this week\'s challenge. '
+                    'No stars will be used.'
+              : '${reward.requiredStars} stars will be used from '
+                    "$childName's $_availableStars stars.",
         ),
         actions: [
           TextButton(
@@ -160,8 +181,12 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
 
     if (confirmed != true) return;
 
+    // The weekly reward only saves the date, so it can be given
+    // again next week. A normal reward is marked as redeemed for good.
     await RewardStorage.updateReward(
-      reward.copyWith(isRedeemed: true, redeemedAt: DateTime.now()),
+      reward.isWeekly
+          ? reward.copyWith(redeemedAt: DateTime.now())
+          : reward.copyWith(isRedeemed: true, redeemedAt: DateTime.now()),
     );
 
     if (!mounted) return;
@@ -215,6 +240,7 @@ class _RewardsManagementScreenState extends State<RewardsManagementScreen> {
                       (reward) => _RewardCard(
                         reward: reward,
                         availableStars: _availableStars,
+                        weeklyDays: _weeklyDays,
                         onEdit: () => _openRewardForm(reward: reward),
                         onDelete: () => _confirmDelete(reward),
                         onGive: () => _confirmGive(reward),
@@ -442,6 +468,7 @@ class _RewardCard extends StatelessWidget {
   const _RewardCard({
     required this.reward,
     required this.availableStars,
+    required this.weeklyDays,
     required this.onEdit,
     required this.onDelete,
     required this.onGive,
@@ -449,13 +476,26 @@ class _RewardCard extends StatelessWidget {
 
   final Reward reward;
   final int availableStars;
+  final int weeklyDays;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onGive;
 
+  // Can the parent give this reward now?
+  // Weekly: challenge done and not given yet this week.
+  // Normal: the child has enough stars.
+  bool get _canGive => reward.isWeekly
+      ? ChallengeService.isUnlocked(weeklyDays) && !reward.givenThisWeek
+      : reward.isAvailable(availableStars);
+
+  // Weekly: progress in days. Normal: progress in stars.
+  double get _progress => reward.isWeekly
+      ? (weeklyDays / ChallengeService.daysNeeded).clamp(0.0, 1.0)
+      : reward.progress(availableStars);
+
   @override
   Widget build(BuildContext context) {
-    final isAvailable = reward.isAvailable(availableStars);
+    final isAvailable = _canGive;
 
     return Container(
       width: double.infinity,
@@ -540,17 +580,20 @@ class _RewardCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '⭐ ${reward.requiredStars} stars required',
+                reward.isWeekly
+                    ? '🏆 Weekly challenge · '
+                          '${ChallengeService.daysNeeded} days in one week'
+                    : '⭐ ${reward.requiredStars} stars required',
                 style: const TextStyle(color: Colors.grey, fontSize: 13),
               ),
               const SizedBox(height: 8),
 
               // Progress bar towards this reward
-              if (!reward.isRedeemed)
+              if (!reward.isRedeemed && !reward.givenThisWeek)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: LinearProgressIndicator(
-                    value: reward.progress(availableStars),
+                    value: _progress,
                     minHeight: 6,
                     backgroundColor: const Color(0xFFEDEAF5),
                     color: isAvailable
@@ -573,14 +616,18 @@ class _RewardCard extends StatelessWidget {
     Color color;
     Color background;
 
-    if (reward.isRedeemed) {
-      text = '✓ Given';
+    if (reward.isRedeemed || reward.givenThisWeek) {
+      text = reward.isWeekly ? '✓ Given this week' : '✓ Given';
       color = Colors.grey[700]!;
       background = const Color(0xFFF0F0F0);
     } else if (isAvailable) {
-      text = '✓ Ready to redeem';
+      text = reward.isWeekly ? '✓ Challenge done' : '✓ Ready to redeem';
       color = const Color(0xFF2E9E5B);
       background = const Color(0xFFE6F6EC);
+    } else if (reward.isWeekly) {
+      text = '$weeklyDays / ${ChallengeService.daysNeeded} days this week';
+      color = const Color(0xFFB7791F);
+      background = const Color(0xFFFFF4D6);
     } else {
       text = '${reward.starsNeeded(availableStars)} more stars needed';
       color = const Color(0xFFB7791F);

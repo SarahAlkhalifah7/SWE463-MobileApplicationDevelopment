@@ -81,17 +81,9 @@ class _ParentChildProgressScreenState extends State<ParentChildProgressScreen> {
         ? 0
         : completedTasks / totalTasks;
 
-    // Rewards that have not been given yet
-    final activeRewards = _rewards
-        .where((reward) => !reward.isRedeemed)
-        .toList();
-
-    // Cheapest reward first
-    activeRewards.sort((a, b) => a.requiredStars.compareTo(b.requiredStars));
-
-    final Reward? nextReward = activeRewards.isEmpty
-        ? null
-        : activeRewards.first;
+    // Cheapest star reward not given yet
+    // (the weekly reward is not bought with stars)
+    final Reward? nextReward = RewardStorage.nextStarReward(_rewards);
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F0),

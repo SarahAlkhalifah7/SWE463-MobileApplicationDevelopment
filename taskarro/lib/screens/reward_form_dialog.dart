@@ -7,10 +7,19 @@ import '../services/reward_storage.dart';
 // If [reward] is null we are adding, otherwise we are editing.
 // Returns the saved Reward, or null if the parent pressed Cancel.
 class RewardFormDialog extends StatefulWidget {
-  const RewardFormDialog({super.key, required this.childId, this.reward});
+  const RewardFormDialog({
+    super.key,
+    required this.childId,
+    required this.canBeWeekly,
+    this.reward,
+  });
 
   final String childId;
   final Reward? reward;
+
+  // false when the child already has a different weekly reward
+  // (each child has only one weekly challenge reward)
+  final bool canBeWeekly;
 
   @override
   State<RewardFormDialog> createState() => _RewardFormDialogState();
@@ -42,6 +51,7 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
   final _starsController = TextEditingController();
 
   String _icon = rewardIcons.first;
+  bool _isWeekly = false;
 
   bool get _isEditing => widget.reward != null;
 
@@ -53,8 +63,11 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
     final reward = widget.reward;
     if (reward != null) {
       _titleController.text = reward.title;
-      _starsController.text = reward.requiredStars.toString();
       _icon = reward.icon;
+      _isWeekly = reward.isWeekly;
+      if (!reward.isWeekly) {
+        _starsController.text = reward.requiredStars.toString();
+      }
     }
   }
 
@@ -69,7 +82,11 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final title = _titleController.text.trim();
-    final requiredStars = int.parse(_starsController.text.trim());
+
+    // The weekly reward is unlocked by days, so it needs no stars
+    final requiredStars = _isWeekly
+        ? 0
+        : int.parse(_starsController.text.trim());
 
     Reward saved;
 
@@ -78,6 +95,7 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
         title: title,
         icon: _icon,
         requiredStars: requiredStars,
+        isWeekly: _isWeekly,
       );
       await RewardStorage.updateReward(saved);
     } else {
@@ -87,6 +105,7 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
         title: title,
         icon: _icon,
         requiredStars: requiredStars,
+        isWeekly: _isWeekly,
       );
       await RewardStorage.addReward(saved);
     }
@@ -133,34 +152,53 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
               const Text('Icon', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               _buildIconPicker(),
-              const SizedBox(height: 16),
-              const Text(
-                'Stars required',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
               const SizedBox(height: 8),
-              TextFormField(
-                controller: _starsController,
-                keyboardType: TextInputType.number,
-                decoration: _inputDecoration('e.g. 100').copyWith(
-                  prefixIcon: const Icon(
-                    Icons.star_rounded,
-                    color: Color(0xFFF5B82E),
+              if (widget.canBeWeekly)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _isWeekly,
+                  activeThumbColor: purple,
+                  onChanged: (value) => setState(() => _isWeekly = value),
+                  title: const Text(
+                    'Weekly challenge reward',
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  suffixText: 'stars',
+                  subtitle: const Text(
+                    'Unlocked by doing tasks on 5 days in one week. '
+                    'It does not cost stars.',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
-                validator: (value) {
-                  final stars = int.tryParse(value?.trim() ?? '');
+              if (!_isWeekly) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Stars required',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _starsController,
+                  keyboardType: TextInputType.number,
+                  decoration: _inputDecoration('e.g. 100').copyWith(
+                    prefixIcon: const Icon(
+                      Icons.star_rounded,
+                      color: Color(0xFFF5B82E),
+                    ),
+                    suffixText: 'stars',
+                  ),
+                  validator: (value) {
+                    final stars = int.tryParse(value?.trim() ?? '');
 
-                  if (stars == null) {
-                    return 'Please enter a number of stars';
-                  }
-                  if (stars < 1 || stars > 1000) {
-                    return 'Stars must be between 1 and 1000';
-                  }
-                  return null;
-                },
-              ),
+                    if (stars == null) {
+                      return 'Please enter a number of stars';
+                    }
+                    if (stars < 1 || stars > 1000) {
+                      return 'Stars must be between 1 and 1000';
+                    }
+                    return null;
+                  },
+                ),
+              ],
             ],
           ),
         ),

@@ -321,13 +321,14 @@ class ParentDashboard extends StatelessWidget {
 
                             final rewards = snapshot.data ?? [];
 
-                            // Get rewards that have not been given yet
-                            final activeRewards = rewards
-                                .where((reward) => !reward.isRedeemed)
-                                .toList();
+                            // Cheapest star reward not given yet
+                            // (the weekly reward is not bought with stars)
+                            final nextReward = RewardStorage.nextStarReward(
+                              rewards,
+                            );
 
                             // No rewards yet
-                            if (activeRewards.isEmpty) {
+                            if (nextReward == null) {
                               return Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(14),
@@ -367,14 +368,6 @@ class ParentDashboard extends StatelessWidget {
                                 ),
                               );
                             }
-
-                            // Cheapest active reward = next reward
-                            activeRewards.sort(
-                              (a, b) =>
-                                  a.requiredStars.compareTo(b.requiredStars),
-                            );
-
-                            final nextReward = activeRewards.first;
 
                             return FutureBuilder<int>(
                               future: StarService.getAvailableStars(
