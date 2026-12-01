@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/child.dart';
+import '../models/reward.dart';
 import '../models/task.dart';
+import '../services/challenge_service.dart';
+import '../services/reward_storage.dart';
 import '../services/task_storage.dart';
 
 class ChildChallengesScreen extends StatefulWidget {
@@ -20,6 +23,7 @@ class ChildChallengesScreen extends StatefulWidget {
 class _ChildChallengesScreenState
     extends State<ChildChallengesScreen> {
   List<Task> _tasks = [];
+  Reward? _weeklyReward; // set by the parent (null if none)
   bool _isLoading = true;
 
   @override
@@ -32,27 +36,47 @@ class _ChildChallengesScreenState
     final tasks = await TaskStorage.getTasksForChild(
       widget.child.accessCode,
     );
+    final weeklyReward = await RewardStorage.getWeeklyReward(
+      widget.child.accessCode,
+    );
 
     if (!mounted) return;
 
     setState(() {
       _tasks = tasks;
+      _weeklyReward = weeklyReward;
       _isLoading = false;
     });
   }
 
-  int get _completedDaysThisWeek {
-    final now = DateTime.now();
-    final startOfWeek =
-        DateTime(now.year, now.month, now.day)
-            .subtract(Duration(days: now.weekday - 1));
+  // Days this week with at least one completed task (from task history)
+  int get _completedDaysThisWeek => ChallengeService.completedDaysThisWeek(
+    _tasks,
+  ).clamp(0, ChallengeService.daysNeeded);
 
-    // Days this week with at least one completed task (from task history)
-    final days = _tasks.completionDays
-        .where((day) => !day.isBefore(startOfWeek))
-        .length;
+  // Title and message of the weekly reward card
+  (String, String) _rewardTexts(int completedDays) {
+    final reward = _weeklyReward;
+    final daysLeft = ChallengeService.daysNeeded - completedDays;
 
-    return days.clamp(0, 5);
+    if (reward == null) {
+      return (
+        'No weekly reward yet',
+        'Ask your parent to add a weekly challenge reward!',
+      );
+    }
+    final name = '${reward.icon} ${reward.title}';
+
+    if (reward.givenThisWeek) {
+      return ('You got $name!', 'Great week! A new challenge starts Monday.');
+    }
+    if (ChallengeService.isUnlocked(completedDays)) {
+      return ('Challenge completed!', 'You unlocked $name. Tell your parent!');
+    }
+    return (
+      'Reward waiting: $name',
+      'Complete $daysLeft more day(s) to unlock it.',
+    );
   }
 
   @override
@@ -69,9 +93,8 @@ class _ChildChallengesScreenState
     }
 
     final completedDays = _completedDaysThisWeek;
-    final progress = (completedDays / 5)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    final progress = completedDays / ChallengeService.daysNeeded;
+    final (rewardTitle, rewardMessage) = _rewardTexts(completedDays);
 
     // No AppBar here: Child Mode already shows one for every tab
     return Scaffold(
@@ -118,7 +141,7 @@ class _ChildChallengesScreenState
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Complete 5 days this week',
+                            'Complete ${ChallengeService.daysNeeded} days this week',
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
@@ -149,7 +172,7 @@ class _ChildChallengesScreenState
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '$completedDays of 5 days completed',
+                      '$completedDays of ${ChallengeService.daysNeeded} days completed',
                       style: const TextStyle(
                         color: Color(0xFF7563E8),
                         fontWeight: FontWeight.bold,
@@ -183,9 +206,7 @@ class _ChildChallengesScreenState
                             CrossAxisAlignment.start,
                         children: [
                           Text(
-                            completedDays >= 5
-                                ? 'Challenge completed!'
-                                : 'Reward waiting!',
+                            rewardTitle,
                             style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
@@ -194,9 +215,7 @@ class _ChildChallengesScreenState
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            completedDays >= 5
-                                ? 'You unlocked the weekly reward!'
-                                : 'Complete ${5 - completedDays} more day(s) to unlock it.',
+                            rewardMessage,
                             style: const TextStyle(
                               color: Color(0xFF6E6240),
                             ),

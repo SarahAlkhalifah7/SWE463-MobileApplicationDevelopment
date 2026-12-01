@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../models/child.dart';
 import '../models/reward.dart';
 import '../models/task.dart';
+import '../services/challenge_service.dart';
 import '../services/reward_storage.dart';
 import '../services/star_service.dart';
+import '../services/streak_service.dart';
 import '../services/task_storage.dart';
 
 class ChildProgressScreen extends StatefulWidget {
@@ -22,7 +24,9 @@ class ChildProgressScreen extends StatefulWidget {
 class _ChildProgressScreenState extends State<ChildProgressScreen> {
   List<Task> _tasks = [];
   int _availableStars = 0;
+  int _streak = 0;
   Reward? _nextReward;
+  Reward? _weeklyReward;
   bool _isLoading = true;
 
   @override
@@ -36,13 +40,17 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
     final tasks = await TaskStorage.getTasksForChild(childId);
     final stars = await StarService.getAvailableStars(childId);
     final nextReward = await RewardStorage.getNextReward(childId);
+    final weeklyReward = await RewardStorage.getWeeklyReward(childId);
+    final streak = await StreakService.getCurrentStreak(childId);
 
     if (!mounted) return;
 
     setState(() {
       _tasks = tasks;
       _availableStars = stars;
+      _streak = streak;
       _nextReward = nextReward;
+      _weeklyReward = weeklyReward;
       _isLoading = false;
     });
   }
@@ -50,18 +58,9 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
   // Counts every completion, so a daily task done 3 days counts 3
   int get _completedTasks => _tasks.totalCompletions;
 
-  int get _completedDaysThisWeek {
-    final now = DateTime.now();
-    final weekStart = Task.dateOnly(
-      now.subtract(Duration(days: now.weekday - 1)),
-    );
-
-    final days = _tasks.completionDays
-        .where((day) => !day.isBefore(weekStart))
-        .length;
-
-    return days.clamp(0, 5);
-  }
+  int get _completedDaysThisWeek => ChallengeService.completedDaysThisWeek(
+    _tasks,
+  ).clamp(0, ChallengeService.daysNeeded);
 
   @override
   Widget build(BuildContext context) {
@@ -78,9 +77,8 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
 
     // Progress towards the next reward the parent created
     final starProgress = _nextReward?.progress(_availableStars) ?? 0.0;
-    final challengeProgress = (_completedDaysThisWeek / 5)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    final challengeProgress =
+        _completedDaysThisWeek / ChallengeService.daysNeeded;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF9F0),
@@ -113,8 +111,9 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
 
             const SizedBox(height: 18),
 
+            // Real streak (same value as the Home tab and the parent)
             _StreakCard(
-              completedDays: _completedDaysThisWeek,
+              streak: _streak,
             ),
 
             const SizedBox(height: 18),
@@ -122,6 +121,7 @@ class _ChildProgressScreenState extends State<ChildProgressScreen> {
             _WeeklyChallengeCard(
               completedDays: _completedDaysThisWeek,
               progress: challengeProgress,
+              weeklyReward: _weeklyReward,
             ),
 
             const SizedBox(height: 18),
@@ -355,10 +355,10 @@ class _JourneyLine extends StatelessWidget {
 
 class _StreakCard extends StatelessWidget {
   const _StreakCard({
-    required this.completedDays,
+    required this.streak,
   });
 
-  final int completedDays;
+  final int streak;
 
   @override
   Widget build(BuildContext context) {
@@ -386,7 +386,7 @@ class _StreakCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '$completedDays days',
+                streak == 1 ? '1 day' : '$streak days',
                 style: const TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.bold,
@@ -406,10 +406,14 @@ class _WeeklyChallengeCard extends StatelessWidget {
   const _WeeklyChallengeCard({
     required this.completedDays,
     required this.progress,
+    required this.weeklyReward,
   });
 
   final int completedDays;
   final double progress;
+
+  // The weekly reward the parent set (null if none)
+  final Reward? weeklyReward;
 
   @override
   Widget build(BuildContext context) {
@@ -444,7 +448,8 @@ class _WeeklyChallengeCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             const Text(
-              'Complete tasks for 5 days this week.',
+              'Complete tasks for ${ChallengeService.daysNeeded} days '
+              'this week.',
             ),
             const SizedBox(height: 14),
             LinearProgressIndicator(
@@ -456,16 +461,19 @@ class _WeeklyChallengeCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '$completedDays of 5 days completed',
+              '$completedDays of ${ChallengeService.daysNeeded} days completed',
               style: const TextStyle(
                 color: Color(0xFF7563E8),
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Mystery reward: 50 stars 🎁',
-              style: TextStyle(color: Colors.black54),
+            Text(
+              weeklyReward == null
+                  ? 'No weekly reward yet. Ask your parent to add one!'
+                  : 'Weekly reward: ${weeklyReward!.icon} '
+                        '${weeklyReward!.title}',
+              style: const TextStyle(color: Colors.black54),
             ),
           ],
         ),
