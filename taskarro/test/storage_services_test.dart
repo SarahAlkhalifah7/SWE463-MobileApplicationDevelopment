@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taskarro/models/reward.dart';
 import 'package:taskarro/models/task.dart';
+import 'package:taskarro/services/challenge_service.dart';
 import 'package:taskarro/services/reward_storage.dart';
 import 'package:taskarro/services/star_service.dart';
 import 'package:taskarro/services/task_storage.dart';
@@ -116,6 +117,57 @@ void main() {
       expect(await StarService.getEarnedStars(childId), 60);
       expect(await StarService.getSpentStars(childId), 20);
       expect(await StarService.getAvailableStars(childId), 40);
+    });
+  });
+  group('Weekly challenge reward', () {
+    Reward weekly({DateTime? redeemedAt}) => Reward(
+      id: 'w',
+      childId: childId,
+      title: 'Trip to the park',
+      requiredStars: 0,
+      isWeekly: true,
+      redeemedAt: redeemedAt,
+    );
+
+    test('is not the next star reward and costs no stars', () async {
+      await RewardStorage.addReward(weekly(redeemedAt: today));
+      await RewardStorage.addReward(
+        Reward(
+          id: 'b',
+          childId: childId,
+          title: 'Ice Cream',
+          requiredStars: 50,
+        ),
+      );
+
+      expect((await RewardStorage.getNextReward(childId))?.title, 'Ice Cream');
+      expect(
+        (await RewardStorage.getWeeklyReward(childId))?.title,
+        'Trip to the park',
+      );
+      expect(await StarService.getSpentStars(childId), 0);
+    });
+
+    test('given this week only until the week ends', () {
+      final lastWeek = today.subtract(const Duration(days: 7));
+
+      expect(weekly(redeemedAt: today).givenThisWeek, isTrue);
+      expect(weekly(redeemedAt: lastWeek).givenThisWeek, isFalse);
+      expect(weekly().givenThisWeek, isFalse);
+    });
+
+    test('counts different days with completed tasks this week', () {
+      final weekStart = Reward.startOfWeek(today);
+      final task = makeTask('1');
+      // Two completions on the same day count as one day
+      task.completionHistory.addAll([today, today, weekStart]);
+      // A completion from last week does not count
+      task.completionHistory.add(weekStart.subtract(const Duration(days: 1)));
+
+      final expected = today == weekStart ? 1 : 2;
+      expect(ChallengeService.completedDaysThisWeek([task]), expected);
+      expect(ChallengeService.isUnlocked(4), isFalse);
+      expect(ChallengeService.isUnlocked(5), isTrue);
     });
   });
 }

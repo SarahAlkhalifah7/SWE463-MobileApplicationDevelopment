@@ -200,5 +200,13 @@ void main() {
       expect(copy.isRedeemed, isTrue);
       expect(copy.redeemedAt, DateTime(2026, 11, 14));
     });
+
+    test('weekly flag is saved, and old rewards are not weekly', () {
+      final weekly = reward.copyWith(isWeekly: true, requiredStars: 0);
+      expect(Reward.fromJson(weekly.toJson()).isWeekly, isTrue);
+
+      final oldJson = reward.toJson()..remove('isWeekly');
+      expect(Reward.fromJson(oldJson).isWeekly, isFalse);
+    });
   });
 }
