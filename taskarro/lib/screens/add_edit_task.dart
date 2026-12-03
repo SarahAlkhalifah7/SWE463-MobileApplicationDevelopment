@@ -69,6 +69,10 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   List<int> _customDays = [];
 
   bool _isSaving = false;
+
+  // Errors show only after the first Save, then clear as soon as
+  // the field is fixed
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   String? _customDaysError;
 
   bool get _isEditing => widget.task != null;
@@ -164,6 +168,9 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
           : null;
     });
 
+    // After the first try, errors update while the parent types
+    setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
+
     final isFormValid = _formKey.currentState!.validate();
 
     if (!isFormValid || _customDaysError != null) return;
@@ -240,6 +247,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
             constraints: const BoxConstraints(maxWidth: 600),
             child: Form(
               key: _formKey,
+              autovalidateMode: _autovalidate,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

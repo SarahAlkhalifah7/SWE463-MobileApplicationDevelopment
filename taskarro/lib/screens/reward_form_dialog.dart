@@ -53,6 +53,10 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
   String _icon = rewardIcons.first;
   bool _isWeekly = false;
   bool _isSaving = false;
+
+  // Errors show only after the first Save, then clear as soon as
+  // the field is fixed
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   String? _saveError;
 
   bool get _isEditing => widget.reward != null;
@@ -81,6 +85,9 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
   }
 
   Future<void> _save() async {
+    // After the first try, errors update while the parent types
+    setState(() => _autovalidate = AutovalidateMode.onUserInteraction);
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -146,6 +153,7 @@ class _RewardFormDialogState extends State<RewardFormDialog> {
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
+          autovalidateMode: _autovalidate,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
