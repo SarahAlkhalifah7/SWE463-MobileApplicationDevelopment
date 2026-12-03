@@ -115,6 +115,10 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   }
 
   Future<void> _pickDate() async {
+    // Close the keyboard first, so it does not open again
+    // on the last text field when the picker closes
+    FocusScope.of(context).unfocus();
+
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
@@ -136,6 +140,10 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   }
 
   Future<void> _pickTime() async {
+    // Close the keyboard first, so it does not open again
+    // on the last text field when the picker closes
+    FocusScope.of(context).unfocus();
+
     final picked = await showTimePicker(
       context: context,
       initialTime: _dueTime ?? const TimeOfDay(hour: 16, minute: 0),
