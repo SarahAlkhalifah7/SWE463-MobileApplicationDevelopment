@@ -60,6 +60,12 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   final _titleController = TextEditingController();
   final _starsController = TextEditingController();
 
+  // Focus for the date and time buttons. Before a picker opens we move
+  // focus here, so when the picker closes Flutter gives focus back to
+  // the button and not to a text field (which would open the keyboard).
+  final _dateButtonFocus = FocusNode();
+  final _timeButtonFocus = FocusNode();
+
   late String _childId;
   String _icon = taskIcons.first;
   TaskPriority _priority = TaskPriority.normal;
@@ -111,13 +117,14 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   void dispose() {
     _titleController.dispose();
     _starsController.dispose();
+    _dateButtonFocus.dispose();
+    _timeButtonFocus.dispose();
     super.dispose();
   }
 
   Future<void> _pickDate() async {
-    // Close the keyboard first, so it does not open again
-    // on the last text field when the picker closes
-    FocusScope.of(context).unfocus();
+    // Closes the keyboard and keeps it closed after the picker
+    _dateButtonFocus.requestFocus();
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -140,9 +147,8 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
   }
 
   Future<void> _pickTime() async {
-    // Close the keyboard first, so it does not open again
-    // on the last text field when the picker closes
-    FocusScope.of(context).unfocus();
+    // Closes the keyboard and keeps it closed after the picker
+    _timeButtonFocus.requestFocus();
 
     final picked = await showTimePicker(
       context: context,
@@ -514,6 +520,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: _pickDate,
+                focusNode: _dateButtonFocus,
                 icon: const Icon(Icons.calendar_today_outlined, size: 18),
                 label: Text(dateText),
                 style: _pickerButtonStyle(),
@@ -537,6 +544,7 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _pickTime,
+                  focusNode: _timeButtonFocus,
                   icon: const Icon(Icons.access_time, size: 18),
                   label: Text(
                     _dueTime == null
