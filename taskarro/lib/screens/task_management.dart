@@ -659,12 +659,15 @@ class _TaskCard extends StatelessWidget {
     );
   }
 
-  // Edit · Delete · Prioritize row at the bottom of the card
+  // Edit · Delete · Prioritize row at the bottom of the card.
+  // Wrap instead of Row: on very narrow phones a button moves to a
+  // second line instead of overflowing.
   Widget _buildActions() {
     const purple = Color(0xFF7563E8);
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return Wrap(
+      alignment: WrapAlignment.spaceAround,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         TextButton.icon(
           onPressed: onEdit,
@@ -767,15 +770,35 @@ class _TaskCard extends StatelessWidget {
                       fontSize: 13,
                     ),
                   ),
-                  Text(
-                    '  ·  Due ${task.dueLabel}',
-                    style: const TextStyle(color: Colors.grey, fontSize: 13),
+                  // Takes the space that is left and shortens with "…"
+                  // on narrow screens, so the row never overflows
+                  // (the "✓ Completed" chip is wider than "Pending")
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '  ·  Due ${task.dueLabel}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        if (task.recurrence != TaskRecurrence.never) ...[
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.repeat,
+                            size: 14,
+                            color: Colors.grey,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  if (task.recurrence != TaskRecurrence.never) ...[
-                    const SizedBox(width: 6),
-                    const Icon(Icons.repeat, size: 14, color: Colors.grey),
-                  ],
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   _StatusChip(isCompleted: task.isCompleted),
                 ],
               ),

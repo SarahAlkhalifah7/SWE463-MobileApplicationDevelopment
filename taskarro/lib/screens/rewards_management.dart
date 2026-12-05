@@ -558,9 +558,12 @@ class _RewardCard extends StatelessWidget {
 
   // Edit · Delete · Give row at the bottom of the card.
   // A reward that was already given can only be deleted.
+  // Wrap instead of Row: on very narrow phones a button moves to a
+  // second line instead of overflowing.
   Widget _buildActions(bool isAvailable) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return Wrap(
+      alignment: WrapAlignment.spaceAround,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (!reward.isRedeemed)
           TextButton.icon(
