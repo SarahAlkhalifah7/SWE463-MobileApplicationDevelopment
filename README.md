@@ -51,10 +51,39 @@ Taskarro is a task and reward app for families, built with Flutter.
 
 ## Screenshots
 
-Screenshots of the final app on an Android emulator, following the main flow: the parent creates tasks and rewards, the child completes the tasks, and the parent gives the reward.
+Screenshots of the final app (Android emulator and iPhone), following the main flow: the parent sets up the family, creates tasks and rewards, the child completes the tasks, and the parent gives the reward.
+
+### Parent Mode: accounts and children
 
 | Welcome | Sign up validation | Parent dashboard |
 |:---:|:---:|:---:|
+| <img src="docs/screenshots/01-welcome.png" width="220" alt="Welcome screen with Parent Mode and Child Mode"> | <img src="docs/screenshots/02-signup-email-validation.png" width="220" alt="Sign up rejects an invalid email"> | <img src="docs/screenshots/03-parent-dashboard.png" width="220" alt="Parent dashboard with two children"> |
+
+| Parent profile | Edit child |
+|:---:|:---:|
+| <img src="docs/screenshots/11-parent-profile.png" width="220" alt="Parent profile with account details and children"> | <img src="docs/screenshots/12-edit-child.png" width="220" alt="Edit child with access code and Delete Child"> |
+
+### Parent Mode: tasks and rewards
+
+| Add task | Task list | Rewards |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/04-add-task.png" width="220" alt="Add Task form with priority, due date and time"> | <img src="docs/screenshots/05-task-list.png" width="220" alt="Task list with priorities and a daily task"> | <img src="docs/screenshots/06-rewards.png" width="220" alt="Rewards with weekly reward and star reward"> |
+
+| Weekly challenge reward | Give reward | Reward given |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/07-weekly-reward.png" width="220" alt="Adding a weekly challenge reward"> | <img src="docs/screenshots/09-give-reward.png" width="220" alt="Confirmation before giving a reward"> | <img src="docs/screenshots/10-reward-given.png" width="220" alt="Stars go to 0 and the reward shows Given"> |
+
+### Child Mode
+
+| Child home | Reward journey | Weekly challenge |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/08-child-home.png" width="220" alt="Child home after completing tasks"> | <img src="docs/screenshots/13-child-progress.png" width="220" alt="Child reward progress and streak"> | <img src="docs/screenshots/14-child-challenges.png" width="220" alt="Weekly challenge progress"> |
+
+| Badges | Child profile |
+|:---:|:---:|
+| <img src="docs/screenshots/15-child-badges.png" width="220" alt="Unlocked and locked badges"> | <img src="docs/screenshots/16-child-profile.png" width="220" alt="Child profile with stats and character choice"> |
+
+---:|:---:|:---:|
 | <img src="docs/screenshots/01-welcome.png" width="220" alt="Welcome screen with Parent Mode and Child Mode"> | <img src="docs/screenshots/02-signup-email-validation.png" width="220" alt="Sign up rejects an invalid email"> | <img src="docs/screenshots/03-parent-dashboard.png" width="220" alt="Parent dashboard with two children"> |
 
 | Add task | Task list | Rewards |
@@ -229,7 +258,7 @@ flutter test
 | Member | Main work | Evidence |
 |---|---|---|
 | **Batool Alawami** | Login and sign up, account created screen, parent dashboard, add and edit child, child codes and copy, parent profile and logout, parent progress view, streak tracking, connecting the dashboard to real data, widget tests | 14 commits, e.g. `7c5857a`, `cb71fa1`, `81d4264`, `f73735f`, `0d94397`, `7be9f11`, `aadf87a`, `c51bbd5` |
-| **Ola Alhodar** | Task and Reward models, TaskStorage, RewardStorage, StarService, Tasks screen, Add/Edit Task with priority, due date, and recurrence, Rewards screen with add, edit, delete, and give, weekly challenge reward, repeating task reset, error handling and the load error view, email validation, child Profile tab, delete child, unit tests, README | 31 commits, e.g. `1809275`, `443e891`, `417f691`, `2e5810f`, `b3203d3`, `f2ed41e`, `a5939ae`, `5ec9492`, `e43911a`, `ce53f97` |
+| **Ola Alhodar** | Task and Reward models, TaskStorage, RewardStorage, StarService, Tasks screen, Add/Edit Task with priority, due date, and recurrence, Rewards screen with add, edit, delete, and give, weekly challenge reward, repeating task reset, error handling and the load error view, email validation, child Profile tab, delete child, unit and layout tests, README, build and layout fixes | 38 commits, e.g. `1809275`, `443e891`, `417f691`, `2e5810f`, `b3203d3`, `f2ed41e`, `a5939ae`, `5ec9492`, `e43911a`, `ce53f97`, `6d75c83`, `5299566` |
 | **Sarah Alkhalifa** | Project setup and navigation, child code login, child Home and task completion, Progress (reward journey), Challenges, and Badges screens, connecting child screens to saved tasks | 9 commits, e.g. `50448e4`, `75cf78c`, `bd0ce39`, `a0df05a`, `2287898`, `e563cbf`, `66260c7`, `0d243f8` |
 
 All commits can be seen in the repository history (`git log`).
