@@ -49,6 +49,28 @@ Taskarro is a task and reward app for families, built with Flutter.
 
 ---
 
+## Screenshots
+
+Screenshots of the final app on an Android emulator, following the main flow: the parent creates tasks and rewards, the child completes the tasks, and the parent gives the reward.
+
+| Welcome | Sign up validation | Parent dashboard |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-welcome.png" width="220" alt="Welcome screen with Parent Mode and Child Mode"> | <img src="docs/screenshots/02-signup-email-validation.png" width="220" alt="Sign up rejects an invalid email"> | <img src="docs/screenshots/03-parent-dashboard.png" width="220" alt="Parent dashboard with two children"> |
+
+| Add task | Task list | Rewards |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/04-add-task.png" width="220" alt="Add Task form with priority, due date and time"> | <img src="docs/screenshots/05-task-list.png" width="220" alt="Task list with priorities and a daily task"> | <img src="docs/screenshots/06-rewards.png" width="220" alt="Rewards with weekly reward and star reward"> |
+
+| Weekly challenge reward | Child home | Give reward |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/07-weekly-reward.png" width="220" alt="Adding a weekly challenge reward"> | <img src="docs/screenshots/08-child-home.png" width="220" alt="Child home after completing tasks"> | <img src="docs/screenshots/09-give-reward.png" width="220" alt="Confirmation before giving a reward"> |
+
+| Reward given |
+|:---:|
+| <img src="docs/screenshots/10-reward-given.png" width="220" alt="Stars go to 0 and the reward shows Given"> |
+
+---
+
 ## Setup and run
 
 **Requirements**
@@ -163,10 +185,11 @@ flutter test
 
 `flutter analyze` reports no errors or warnings. With Flutter 3.50 it shows information notes that `package:flutter/material.dart` is deprecated. This comes from the new Flutter version and does not affect the app.
 
-`flutter test` runs 34 tests:
+`flutter test` runs 36 tests:
 
 | Test file | What it checks |
 |---|---|
+| task_card_layout_test.dart | Tasks and Rewards screens do not overflow on a small phone (320 wide) |
 | task_reward_models_test.dart | Task and Reward JSON, due labels, scheduling, repeating task reset, reward progress |
 | storage_services_test.dart | Saving and deleting tasks and rewards, next reward, stars, weekly reward, days this week |
 | child_service_test.dart | Deleting a child removes only their tasks and rewards; changing the character is saved |
